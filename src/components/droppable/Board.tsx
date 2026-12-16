@@ -6,39 +6,48 @@ import Card, { type CardProps } from "../draggable/Card"
 import DroppableArea from "./DroppableArea"
 import DroppableAreaBottom from "./DroppableAreaBottom"
 import DroppableAreaTopRight from "./DroppableAreaTopRight"
+import { CardRotation } from "../../types/Card"
 
-const Board = () => {
-  const cards = generateDraggableCards()
+const generateInitialContainers = (cards: CardProps[]) => {
+  let offset = 0
+  const takeCards = (amount: number) => {
+    const tempCards = cards.splice(offset, amount)
+    offset += amount
+    return tempCards
+  }
 
-  const c1 = cards.splice(0, 1)
-  const c2 = cards.splice(0, 2)
-  const c3 = cards.splice(0, 3)
-  const c4 = cards.splice(0, 4)
-  const c5 = cards.splice(0, 5)
-  const c6 = cards.splice(0, 6)
-  const c7 = cards.splice(0, 7)
-  const c8 = cards
-
-  const [containers, setContainer] = useState<Record<string, CardProps[]>>({
-    mainContainer: c8,
+  return {
+    mainContainer: cards,
     selectedContainer: [],
     cardContainer1: [],
     cardContainer2: [],
     cardContainer3: [],
     cardContainer4: [],
-    bottomContainer1: c1,
-    bottomContainer2: c2,
-    bottomContainer3: c3,
-    bottomContainer4: c4,
-    bottomContainer5: c5,
-    bottomContainer6: c6,
-    bottomContainer7: c7,
-  })
+    bottomContainer1: takeCards(1),
+    bottomContainer2: takeCards(2),
+    bottomContainer3: takeCards(3),
+    bottomContainer4: takeCards(4),
+    bottomContainer5: takeCards(5),
+    bottomContainer6: takeCards(6),
+    bottomContainer7: takeCards(7),
+  }
+}
+
+const Board = () => {
+  const [containers, setContainer] = useState<Record<string, CardProps[]>>(
+    generateInitialContainers(generateDraggableCards()),
+  )
 
   const [draggingTarget, setDraggingTarget] = useState<null | {
     source: Draggable | null
     container: string
   }>(null)
+
+  const onSuffleCards = () => {
+    setContainer(generateInitialContainers(generateDraggableCards()))
+  }
+
+  const onMainPackClick = () => {}
 
   const transformContainerId = (containerId: string): string => {
     const items = containerId.split("-")
@@ -83,14 +92,16 @@ const Board = () => {
               ({ id }) => id === draggingTarget?.source?.data.cardId,
             )
 
+            const targetLastItem = targetItems[targetItems.length - 1]
+            const draggingTargetItem = draggingTarget?.source?.data
+
             if (movedItem) {
               if (!targetItems.length) {
                 targetItems.splice(itemIndex, 0, movedItem)
               } else if (
-                targetItems[targetItems.length - 1].number <
-                  draggingTarget?.source?.data.number &&
-                targetItems[targetItems.length - 1].suit ===
-                  draggingTarget?.source?.data.suit
+                targetLastItem.number < draggingTargetItem?.number &&
+                targetLastItem.suit === draggingTargetItem?.suit &&
+                draggingTargetItem?.number - targetLastItem.number === 1
               ) {
                 targetItems.splice(itemIndex, 0, movedItem)
               } else {
@@ -104,10 +115,6 @@ const Board = () => {
               [targetContainerId]: targetItems,
             }
           })
-        }
-
-        if (target?.id.toString().includes("bottom-container")) {
-          //
         }
       }}
       onDragStart={({ operation }) => {
@@ -128,6 +135,7 @@ const Board = () => {
               border: "1px solid blue",
               marginTop: 20,
             }}
+            onClick={onMainPackClick}
           >
             {containers.mainContainer.map(({ id, suit, number, name }) => (
               <Card
@@ -137,14 +145,27 @@ const Board = () => {
                 number={number}
                 name={name}
                 containerId={"main-area"}
+                disableRotation
+                defaultCardRotation={CardRotation.Back}
               />
             ))}
           </div>
           <DroppableArea id="droppable-area-2">
-            <></>
-            Show card
+            {containers.selectedContainer.map(({ id, suit, number, name }) => (
+              <Card
+                id={id}
+                key={suit + number}
+                suit={suit}
+                number={number}
+                name={name}
+                containerId={"main-area"}
+                disableRotation
+              />
+            ))}
           </DroppableArea>
-          <div style={{ width: 200, padding: 10 }} />
+          <div style={{ width: 200, padding: 10 }}>
+            <button onClick={onSuffleCards}>SHUFFLE</button>
+          </div>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <DroppableAreaTopRight id="card-container-1">

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useDraggable } from "@dnd-kit/react"
+import { CardRotation, type CardRotationType } from "../../types/Card"
 
 export interface CardProps {
   id: string
@@ -7,10 +8,20 @@ export interface CardProps {
   number: number
   name: string
   containerId: string
+  disableRotation?: boolean
+  defaultCardRotation?: CardRotationType
 }
 
-const Card = ({ id, suit, number, name, containerId }: CardProps) => {
-  const [rotateCardValue, changeRotationValue] = useState("0deg")
+const Card = ({
+  id,
+  suit,
+  number,
+  name,
+  containerId,
+  disableRotation,
+  defaultCardRotation = CardRotation.Front,
+}: CardProps) => {
+  const [rotateCardValue, changeRotationValue] = useState(defaultCardRotation)
   const { ref } = useDraggable({
     id: `draggable-card-${suit}-${number}`,
     data: {
@@ -22,10 +33,14 @@ const Card = ({ id, suit, number, name, containerId }: CardProps) => {
   })
 
   const handleRotation = () => {
-    if (rotateCardValue === "180deg") {
-      changeRotationValue("0deg")
+    if (disableRotation) {
+      return
+    }
+
+    if (rotateCardValue === CardRotation.Back) {
+      changeRotationValue(CardRotation.Front)
     } else {
-      changeRotationValue("180deg")
+      changeRotationValue(CardRotation.Back)
     }
   }
 

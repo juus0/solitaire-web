@@ -3,9 +3,10 @@ import { useDroppable } from "@dnd-kit/react"
 interface DroppableAreaProps {
   id: string
   children: React.ReactNode
+  onClick?: () => void
 }
 
-const DroppableArea = ({ id, children }: DroppableAreaProps) => {
+const DroppableArea = ({ id, children, onClick }: DroppableAreaProps) => {
   const { ref } = useDroppable({ id })
 
   return (
@@ -19,6 +20,7 @@ const DroppableArea = ({ id, children }: DroppableAreaProps) => {
         border: "1px solid blue",
         marginTop: 20,
       }}
+      onClick={onClick}
     >
       {children}
     </div>
