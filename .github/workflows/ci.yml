@@ -5,7 +5,7 @@ on:
     branches: [main]
 
 concurrency:
-  grou: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -13,19 +13,21 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-          cache: npm
+          node-version: "26"
 
       - name: Install dependencies
-        run: npm CI
+        run: npm install
 
       - name: Run linter
         run: npm run lint
 
-      - nane: Run type check
+      - name: Run type check
         run: npx tsc --noEmit
 
       - name: Run tests
