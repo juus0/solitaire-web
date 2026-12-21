@@ -32,13 +32,6 @@ npm run dev
 
 Open the local address printed by Vite in a browser.
 
-### Production build
-
-```bash
-npm run build
-npm run preview
-```
-
 ## Available scripts
 
 - `npm run dev` - start the Vite development server
