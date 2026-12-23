@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from "react"
 import type { DragEndEvent, Draggable } from "@dnd-kit/dom"
-import { DragDropProvider } from "@dnd-kit/react"
+import { DragDropProvider, DragOverlay } from "@dnd-kit/react"
 import { generateDraggableCards } from "../../utils/generateCards"
 import Card, { type CardProps } from "../draggable/Card"
 import DroppableArea from "./DroppableArea"
@@ -46,13 +46,15 @@ const generateInitialContainers = (cards: CardProps[]) => {
 
 const Board = () => {
   const [containers, setContainer] = useState<Record<string, CardProps[]>>(
-    generateInitialContainers(generateDraggableCards()),
+    generateInitialContainers(generateDraggableCards(1, true)),
   )
 
   const [draggingTarget, setDraggingTarget] = useState<null | {
     source: Draggable | null
     container: string
   }>(null)
+
+  const [draggedCardIds, setDraggedCardIds] = useState<CardProps[]>([])
 
   const onSuffleCards = () => {
     setContainer(generateInitialContainers(generateDraggableCards()))
@@ -85,6 +87,15 @@ const Board = () => {
     })
   }
 
+  const detectMultipleCards = (id: string, containerName: string) => {
+    const tempContainer = containers[containerName]
+
+    const cardIndex = tempContainer.findIndex((c) => c.id === id)
+    const cardIds = tempContainer.slice(cardIndex)
+
+    setDraggedCardIds(cardIds)
+  }
+
   const transformContainerId = (containerId: string): string => {
     const items = containerId.split("-")
 
@@ -107,22 +118,17 @@ const Board = () => {
 
     const { target } = e.operation
 
-    if (target?.id.toString().includes(TopContainerArrayId)) {
+    // Handle change in top containers
+    if (target?.id.toString().includes(TopContainerIdValue)) {
       const sourceContainerId = transformContainerId(
         draggingTarget?.container || "",
       )
       const targetContainerId = transformContainerId(target?.id.toString())
-      const tempContainerItems = containers[sourceContainerId]
 
       setContainer((prev) => {
+        let sourceItems = prev[sourceContainerId]
         const targetItems = [...prev[targetContainerId]]
-        const sourceItems = prev[sourceContainerId].filter(
-          ({ id }) => id !== draggingTarget?.source?.data.cardId,
-        )
         const movedItem = prev[sourceContainerId].find(
-          ({ id }) => id === draggingTarget?.source?.data.cardId,
-        )
-        const itemIndex = tempContainerItems.findIndex(
           ({ id }) => id === draggingTarget?.source?.data.cardId,
         )
 
@@ -132,14 +138,20 @@ const Board = () => {
         if (movedItem) {
           if (!targetItems.length && movedItem.number === 1) {
             // Card is added if target is empty and the moved card is an Ace
-            targetItems.splice(itemIndex, 0, movedItem)
+            draggedCardIds.forEach((item) => {
+              targetItems.push(item)
+              sourceItems = sourceItems.filter(({ id }) => id !== item.id)
+            })
           } else if (
             // Card is added if number is less and suit is the same
             targetLastItem?.number < draggingTargetItem?.number &&
             targetLastItem?.suit === draggingTargetItem?.suit &&
             draggingTargetItem?.number - targetLastItem.number === 1
           ) {
-            targetItems.splice(itemIndex, 0, movedItem)
+            draggedCardIds.forEach((item) => {
+              targetItems.push(item)
+              sourceItems = sourceItems.filter(({ id }) => id !== item.id)
+            })
           } else {
             // Card denied
             return prev
@@ -154,22 +166,17 @@ const Board = () => {
       })
     }
 
+    // Handle change in bottom containers
     if (target?.id.toString().includes(BottomContainerIdValue)) {
       const sourceContainerId = transformContainerId(
         draggingTarget?.container || "",
       )
       const targetContainerId = transformContainerId(target?.id.toString())
-      const tempContainerItems = containers[sourceContainerId]
 
       setContainer((prev) => {
+        let sourceItems = prev[sourceContainerId]
         const targetItems = [...prev[targetContainerId]]
-        const sourceItems = prev[sourceContainerId].filter(
-          ({ id }) => id !== draggingTarget?.source?.data.cardId,
-        )
         const movedItem = prev[sourceContainerId].find(
-          ({ id }) => id === draggingTarget?.source?.data.cardId,
-        )
-        const itemIndex = tempContainerItems.findIndex(
           ({ id }) => id === draggingTarget?.source?.data.cardId,
         )
 
@@ -177,13 +184,19 @@ const Board = () => {
         const draggingTargetItem = draggingTarget?.source?.data
 
         if (movedItem) {
-          if (!targetItems.length) {
-            targetItems.splice(itemIndex, 0, movedItem)
+          if (!targetItems.length && draggedCardIds[0]?.number === 13) {
+            draggedCardIds.forEach((item) => {
+              targetItems.push(item)
+              sourceItems = sourceItems.filter(({ id }) => id !== item.id)
+            })
           } else if (
-            targetLastItem.number > draggingTargetItem?.number &&
-            targetLastItem.suit === draggingTargetItem?.suit
+            targetLastItem?.number > draggingTargetItem?.number &&
+            targetLastItem?.suit === draggingTargetItem?.suit
           ) {
-            targetItems.splice(itemIndex, 0, movedItem)
+            draggedCardIds.forEach((item) => {
+              targetItems.push(item)
+              sourceItems = sourceItems.filter(({ id }) => id !== item.id)
+            })
           } else {
             return prev
           }
@@ -196,18 +209,23 @@ const Board = () => {
         }
       })
     }
+
+    setDraggedCardIds([])
   }
+
+  const checkIsGhost = (id: string) =>
+    draggedCardIds.findIndex((c) => c.id === id) !== -1
 
   const renderContainers = (
     amount: number,
     pos: BoardContainerPosType,
   ): ReactElement[] => {
-    const containerIdName =
+    const containerIdValue =
       pos === BoardContainerPos.Top
         ? TopContainerIdValue
         : BottomContainerIdValue
 
-    const containerName =
+    const containerPosId =
       pos === BoardContainerPos.Top
         ? TopContainerArrayId
         : BottomContainerArrayId
@@ -217,25 +235,41 @@ const Board = () => {
         ? DroppableAreaTopRight
         : DroppableAreaBottom
 
-    return Array.from({ length: amount }, (_, index) => (
-      <ContainerElement
-        key={`${containerIdName}-${index + 1}`}
-        id={`${containerIdName}-${index + 1}`}
-      >
-        {containers[`${containerName}${index + 1}`].map(
-          ({ id, suit, number, name }) => (
-            <Card
-              id={id}
-              key={suit + number}
-              suit={suit}
-              number={number}
-              name={name}
-              containerId={`${containerIdName}-${index + 1}`}
-            />
-          ),
-        )}
-      </ContainerElement>
-    ))
+    return Array.from({ length: amount }, (_, index) => {
+      const containerName = `${containerPosId}${index + 1}`
+      const containerId = `${containerIdValue}-${index + 1}`
+
+      return (
+        <ContainerElement
+          key={containerId}
+          id={containerId}
+          amount={containers[containerName].length}
+        >
+          {containers[containerName].map(({ id, suit, number, name }) => {
+            return (
+              <Card
+                id={id}
+                key={suit + number}
+                suit={suit}
+                number={number}
+                name={name}
+                containerId={containerId}
+                isGhost={checkIsGhost(id)}
+              />
+            )
+          })}
+        </ContainerElement>
+      )
+    })
+  }
+
+  const makeContainerName = (name: string): string => {
+    return name
+      .split("-")
+      .map((w, index) =>
+        index === 0 ? w : w.at(0)?.toUpperCase() + w.slice(1),
+      )
+      .join("")
   }
 
   return (
@@ -243,6 +277,9 @@ const Board = () => {
       onDragEnd={onDragEnd}
       onDragStart={({ operation }) => {
         const { source } = operation
+
+        const containerName = makeContainerName(source?.data.sourceContainerId)
+        detectMultipleCards(source?.data.cardId, containerName)
 
         setDraggingTarget({
           source,
@@ -284,6 +321,7 @@ const Board = () => {
                 name={name}
                 containerId={activeContainerIdValue}
                 disableRotation
+                isGhost={checkIsGhost(id)}
               />
             ))}
           </DroppableArea>
@@ -298,6 +336,26 @@ const Board = () => {
       <CardContainerDiv>
         {renderContainers(7, BoardContainerPos.Bottom)}
       </CardContainerDiv>
+      <DragOverlay dropAnimation={null}>
+        {() => {
+          return (
+            <OverlayContainer>
+              {draggedCardIds.map(({ id, suit, number, name }, index) => (
+                <OverlayCardContainer key={index}>
+                  <Card
+                    id={id}
+                    key={suit + number}
+                    suit={suit}
+                    number={number}
+                    name={name}
+                    isOverlay={true}
+                  />
+                </OverlayCardContainer>
+              ))}
+            </OverlayContainer>
+          )
+        }}
+      </DragOverlay>
     </DragDropProvider>
   )
 }
@@ -307,4 +365,13 @@ export default Board
 const CardContainerDiv = styled.div`
   display: flex;
   gap: 10px;
+`
+
+const OverlayContainer = styled.div`
+  display: flex;
+  flex-direction: column;
+`
+
+const OverlayCardContainer = styled.div`
+  margin-top: 30px;
 `
