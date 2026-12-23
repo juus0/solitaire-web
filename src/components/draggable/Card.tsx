@@ -7,9 +7,13 @@ export interface CardProps {
   suit: string
   number: number
   name: string
-  containerId: string
+  containerId?: string
   disableRotation?: boolean
+  isDraggingMultiple?: boolean
   defaultCardRotation?: CardRotationType
+  isGhost?: boolean
+  isOverlay?: boolean
+  onPointerDown?: (isDragging: boolean) => void
 }
 
 const Card = ({
@@ -17,12 +21,15 @@ const Card = ({
   suit,
   number,
   name,
-  containerId,
-  disableRotation,
+  containerId = "",
+  disableRotation = true,
   defaultCardRotation = CardRotation.Front,
+  isGhost,
+  isOverlay = false,
+  onPointerDown,
 }: CardProps) => {
   const [rotateCardValue, changeRotationValue] = useState(defaultCardRotation)
-  const { ref } = useDraggable({
+  const { ref, isDragging } = useDraggable({
     id: `draggable-card-${suit}-${number}`,
     data: {
       sourceContainerId: containerId,
@@ -44,12 +51,23 @@ const Card = ({
     }
   }
 
+  const hideInSlot = !isOverlay && (isDragging || isGhost)
+
   return (
     <div
       ref={ref}
       className="card"
       id={id}
-      onClick={handleRotation}
+      onClick={() => {
+        if (!isDragging) {
+          handleRotation()
+        }
+      }}
+      onPointerDown={() => {
+        if (onPointerDown) {
+          onPointerDown(isDragging)
+        }
+      }}
       style={{
         position: "absolute",
         backgroundColor: "white",
@@ -57,6 +75,7 @@ const Card = ({
         height: 300,
         border: "1px solid black",
         perspective: 1000,
+        visibility: hideInSlot ? "hidden" : "visible",
       }}
     >
       <div

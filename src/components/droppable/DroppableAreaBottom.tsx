@@ -27,7 +27,7 @@ const DroppableAreaBottom = ({ id, children }: DroppableAreaBottomProps) => {
         }
 
         return (
-          <div key={child.key} style={{ marginTop: `${index * 10}px` }}>
+          <div key={child.key} style={{ marginTop: `${index * 30}px` }}>
             {child}
           </div>
         )
