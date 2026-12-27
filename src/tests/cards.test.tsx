@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import { generateDraggableCards } from "../utils/generateCards"
+import { CardSuit } from "../types/Card"
 
 describe("Generate draggable cards", () => {
   it("returns 52 cards with unique ids", () => {
@@ -15,7 +16,7 @@ describe("Generate draggable cards", () => {
     [11, "J"],
     [12, "Q"],
     [13, "K"],
-  ])("names number %i as %s", (number, name) => {
+  ])("Number matches text -> %i as %s", (number, name) => {
     const matches = generateDraggableCards().filter(
       (card) => card.number === number,
     )
@@ -30,6 +31,14 @@ describe("Generate draggable cards", () => {
     cards.forEach(({ id, suit, number, containerId }) => {
       expect(id).toBe(`draggable-card-${suit}-${number}`)
       expect(containerId).toBe("")
+    })
+  })
+
+  it("Return only cards with heart suit", () => {
+    const cards = generateDraggableCards(CardSuit.Heart, true)
+
+    cards.forEach(({ suit }) => {
+      expect(suit).toBe("heart")
     })
   })
 
