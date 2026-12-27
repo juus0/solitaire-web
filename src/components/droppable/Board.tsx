@@ -46,7 +46,7 @@ const generateInitialContainers = (cards: CardProps[]) => {
 
 const Board = () => {
   const [containers, setContainer] = useState<Record<string, CardProps[]>>(
-    generateInitialContainers(generateDraggableCards(1, true)),
+    generateInitialContainers(generateDraggableCards()),
   )
 
   const [draggingTarget, setDraggingTarget] = useState<null | {
@@ -111,6 +111,37 @@ const Board = () => {
     return tempItems.join("")
   }
 
+  const checkDraggedCardsOrder = (
+    draggedCards: CardProps[],
+    targetCard?: CardProps,
+  ): boolean => {
+    let previousCard: CardProps
+    return draggedCards.every((card) => {
+      if (previousCard) {
+        if (
+          previousCard.number - card.number === 1 &&
+          card.suit !== previousCard.suit
+        ) {
+          previousCard = card
+          return true
+        } else {
+          return false
+        }
+      } else {
+        if (targetCard) {
+          if (
+            targetCard?.number - card.number === 1 &&
+            targetCard.suit !== card.suit
+          ) {
+            previousCard = card
+            return true
+          }
+        }
+        return false
+      }
+    })
+  }
+
   const onDragEnd = (e: DragEndEvent) => {
     if (e.canceled) {
       return
@@ -143,11 +174,11 @@ const Board = () => {
               sourceItems = sourceItems.filter(({ id }) => id !== item.id)
             })
           } else if (
-            // Card is added if number is less and suit is the same
             targetLastItem?.number < draggingTargetItem?.number &&
             targetLastItem?.suit === draggingTargetItem?.suit &&
             draggingTargetItem?.number - targetLastItem.number === 1
           ) {
+            // Card is added if number is less and suit is the same
             draggedCardIds.forEach((item) => {
               targetItems.push(item)
               sourceItems = sourceItems.filter(({ id }) => id !== item.id)
@@ -185,19 +216,28 @@ const Board = () => {
 
         if (movedItem) {
           if (!targetItems.length && draggedCardIds[0]?.number === 13) {
+            // Card is added if target is empty and the moved card is an Ace
             draggedCardIds.forEach((item) => {
               targetItems.push(item)
               sourceItems = sourceItems.filter(({ id }) => id !== item.id)
             })
           } else if (
             targetLastItem?.number > draggingTargetItem?.number &&
-            targetLastItem?.suit === draggingTargetItem?.suit
+            targetLastItem?.suit !== draggingTargetItem?.suit &&
+            checkDraggedCardsOrder(draggedCardIds, targetLastItem)
           ) {
+            /**
+             * Card is added if all conditions below are met:
+             * - Dragged card number is lesser than target card
+             * - Dragged card's suit is not the same as target card's
+             * - If dragging multiple cards, other card are in the correct order
+             */
             draggedCardIds.forEach((item) => {
               targetItems.push(item)
               sourceItems = sourceItems.filter(({ id }) => id !== item.id)
             })
           } else {
+            // Card denied
             return prev
           }
         }
