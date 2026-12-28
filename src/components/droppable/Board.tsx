@@ -151,6 +151,10 @@ const Board = () => {
 
     const { target } = e.operation
 
+    if (!target?.data.isEmpty()) {
+      return
+    }
+
     // Handle change in top containers
     if (target?.id.toString().includes(TopContainerIdValue)) {
       const sourceContainerId = transformContainerId(
@@ -320,6 +324,10 @@ const Board = () => {
       onDragStart={({ operation }) => {
         const { source } = operation
 
+        if (source?.data.sourceContainerId === "main-area") {
+          return
+        }
+
         const containerName = makeContainerName(source?.data.sourceContainerId)
         detectMultipleCards(source?.data.cardId, containerName)
 
@@ -329,8 +337,8 @@ const Board = () => {
         })
       }}
     >
-      <ParentCardContainerDiv justify="center" gap={10}>
-        <ParentCardContainerDiv gap={10}>
+      <ParentCardContainerDiv $justify="center" $gap={10}>
+        <ParentCardContainerDiv $gap={10}>
           <NonDroppableAreaContainer onClick={onMainPackClick}>
             {containers.mainContainer.map(({ id, suit, number, name }) => (
               <Card
@@ -367,7 +375,7 @@ const Board = () => {
           {renderContainers(4, BoardContainerPos.Top)}
         </CardContainerDiv>
       </ParentCardContainerDiv>
-      <ParentCardContainerDiv justify="center">
+      <ParentCardContainerDiv $justify="center">
         <CardContainerDiv>
           {renderContainers(7, BoardContainerPos.Bottom)}
         </CardContainerDiv>
@@ -396,12 +404,10 @@ const Board = () => {
   )
 }
 
-export default Board
-
-const ParentCardContainerDiv = styled.div<{ gap?: number; justify?: string }>`
+const ParentCardContainerDiv = styled.div<{ $gap?: number; $justify?: string }>`
   display: flex;
-  justify-content: ${({ justify }) => justify ?? "inherit"};
-  gap: ${({ gap }) => gap ?? 0}px;
+  justify-content: ${({ $justify }) => $justify ?? "inherit"};
+  gap: ${({ $gap }) => $gap ?? 0}px;
 `
 
 const CardContainerDiv = styled.div`
@@ -427,3 +433,5 @@ const NonDroppableAreaContainer = styled.div`
   border-style: dashed;
   margin-top: 20px;
 `
+
+export default Board
