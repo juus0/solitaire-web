@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { useDraggable } from "@dnd-kit/react"
 import {
   CardRotation,
@@ -16,14 +15,14 @@ import DiamondIconURL from "../../assets/card-suit-icons/diamond.svg"
 export interface CardProps {
   id: string
   suit: string
-  number: number
   name: string
-  containerId?: string
-  disableRotation?: boolean
-  isDraggingMultiple?: boolean
-  defaultCardRotation?: CardRotationType
+  number: number
+  flipped?: boolean
   isGhost?: boolean
+  rotateTo?: CardRotationType
   isOverlay?: boolean
+  containerId?: string
+  isDraggingMultiple?: boolean
   onPointerDown?: (isDragging: boolean) => void
 }
 
@@ -48,13 +47,12 @@ const Card = ({
   number,
   name,
   containerId = "",
-  disableRotation = true,
-  defaultCardRotation = CardRotation.Front,
+  rotateTo = CardRotation.Front,
   isGhost,
   isOverlay = false,
   onPointerDown,
 }: CardProps) => {
-  const [rotateCardValue, changeRotationValue] = useState(defaultCardRotation)
+  const rotation = rotateTo
   const { ref, isDragging } = useDraggable({
     id: `draggable-card-${suit}-${number}`,
     data: {
@@ -65,18 +63,6 @@ const Card = ({
     },
   })
 
-  const handleRotation = () => {
-    if (disableRotation) {
-      return
-    }
-
-    if (rotateCardValue === CardRotation.Back) {
-      changeRotationValue(CardRotation.Front)
-    } else {
-      changeRotationValue(CardRotation.Back)
-    }
-  }
-
   const hideInSlot = !isOverlay && (isDragging || isGhost)
 
   return (
@@ -84,19 +70,15 @@ const Card = ({
       ref={ref}
       className="card"
       id={id}
-      onClick={() => {
-        if (!isDragging) {
-          handleRotation()
-        }
-      }}
       onPointerDown={() => {
         if (onPointerDown) {
           onPointerDown(isDragging)
         }
       }}
       $hideInSlot={!!hideInSlot}
+      $rotateCardValue={rotation}
     >
-      <CardInner $rotateCardValue={rotateCardValue}>
+      <CardInner>
         <CardFront>
           <CardFrontInfo>
             <p>{name}</p>
@@ -116,7 +98,10 @@ const Card = ({
   )
 }
 
-const CardOuter = styled.div<{ $hideInSlot: boolean }>`
+const CardOuter = styled.div<{
+  $hideInSlot: boolean
+  $rotateCardValue: string
+}>`
   position: absolute;
   background-color: white;
   width: 200px;
@@ -130,15 +115,15 @@ const CardOuter = styled.div<{ $hideInSlot: boolean }>`
   box-sizing: border-box;
   user-select: none;
   cursor: pointer;
-`
-
-const CardInner = styled.div<{ $rotateCardValue: string }>`
-  position: relative;
-  width: 100%;
-  height: 100%;
   transition: transform 0.6s;
   transform-style: preserve-3d;
   transform: rotateY(${(props) => props.$rotateCardValue});
+`
+
+const CardInner = styled.div`
+  position: relative;
+  width: 100%;
+  height: 100%;
 `
 
 const CardFront = styled.div`

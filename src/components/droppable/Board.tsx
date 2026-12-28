@@ -25,6 +25,7 @@ const generateInitialContainers = (cards: CardProps[]) => {
   let offset = 0
   const takeCards = (amount: number) => {
     const tempCards = cards.splice(offset, amount)
+    tempCards[tempCards.length - 1].flipped = true
     offset += amount
     return tempCards
   }
@@ -144,16 +145,17 @@ const Board = () => {
     })
   }
 
+  const flippedCard = (items: CardProps[]): CardProps[] =>
+    items.map((item, index) =>
+      items.length - 1 === index ? { ...item, flipped: true } : item,
+    )
+
   const onDragEnd = (e: DragEndEvent) => {
     if (e.canceled) {
       return
     }
 
     const { target } = e.operation
-
-    if (!target?.data.isEmpty()) {
-      return
-    }
 
     // Handle change in top containers
     if (target?.id.toString().includes(TopContainerIdValue)) {
@@ -165,7 +167,7 @@ const Board = () => {
       setContainer((prev) => {
         let sourceItems = prev[sourceContainerId]
         const targetItems = [...prev[targetContainerId]]
-        const movedItem = prev[sourceContainerId].find(
+        const movedItem = prev[sourceContainerId]?.find(
           ({ id }) => id === draggingTarget?.source?.data.cardId,
         )
 
@@ -195,10 +197,13 @@ const Board = () => {
           }
         }
 
+        sourceItems = flippedCard(sourceItems)
+        const flippedTargetItems = flippedCard(targetItems)
+
         return {
           ...prev,
           [sourceContainerId]: sourceItems,
-          [targetContainerId]: targetItems,
+          [targetContainerId]: flippedTargetItems,
         }
       })
     }
@@ -213,7 +218,7 @@ const Board = () => {
       setContainer((prev) => {
         let sourceItems = prev[sourceContainerId]
         const targetItems = [...prev[targetContainerId]]
-        const movedItem = prev[sourceContainerId].find(
+        const movedItem = prev[sourceContainerId]?.find(
           ({ id }) => id === draggingTarget?.source?.data.cardId,
         )
 
@@ -222,7 +227,9 @@ const Board = () => {
 
         if (movedItem) {
           if (!targetItems.length && draggedCardIds[0]?.number === 13) {
-            // Card is added if target is empty and the moved card is an Ace
+            /**
+             * Card is added if target container is empty and the moved card's suit is ace
+             */
             draggedCardIds.forEach((item) => {
               targetItems.push(item)
               sourceItems = sourceItems.filter(({ id }) => id !== item.id)
@@ -243,15 +250,20 @@ const Board = () => {
               sourceItems = sourceItems.filter(({ id }) => id !== item.id)
             })
           } else {
-            // Card denied
+            /**
+             * Dragging cancelled. Card moves back to original position.
+             */
             return prev
           }
         }
 
+        sourceItems = flippedCard(sourceItems)
+        const flippedTargetItems = flippedCard(targetItems)
+
         return {
           ...prev,
           [sourceContainerId]: sourceItems,
-          [targetContainerId]: targetItems,
+          [targetContainerId]: flippedTargetItems,
         }
       })
     }
@@ -291,19 +303,22 @@ const Board = () => {
           id={containerId}
           amount={containers[containerName].length}
         >
-          {containers[containerName].map(({ id, suit, number, name }) => {
-            return (
-              <Card
-                id={id}
-                key={suit + number}
-                suit={suit}
-                number={number}
-                name={name}
-                containerId={containerId}
-                isGhost={checkIsGhost(id)}
-              />
-            )
-          })}
+          {containers[containerName].map(
+            ({ id, suit, number, name, flipped }) => {
+              return (
+                <Card
+                  id={id}
+                  key={suit + number}
+                  suit={suit}
+                  number={number}
+                  name={name}
+                  containerId={containerId}
+                  isGhost={checkIsGhost(id)}
+                  rotateTo={flipped ? "0deg" : "180deg"}
+                />
+              )
+            },
+          )}
         </ContainerElement>
       )
     })
@@ -323,10 +338,6 @@ const Board = () => {
       onDragEnd={onDragEnd}
       onDragStart={({ operation }) => {
         const { source } = operation
-
-        if (source?.data.sourceContainerId === "main-area") {
-          return
-        }
 
         const containerName = makeContainerName(source?.data.sourceContainerId)
         detectMultipleCards(source?.data.cardId, containerName)
@@ -348,8 +359,7 @@ const Board = () => {
                 number={number}
                 name={name}
                 containerId={mainContainerIdValue}
-                disableRotation
-                defaultCardRotation={CardRotation.Back}
+                rotateTo={CardRotation.Back}
               />
             ))}
           </NonDroppableAreaContainer>
@@ -362,7 +372,6 @@ const Board = () => {
                 number={number}
                 name={name}
                 containerId={activeContainerIdValue}
-                disableRotation
                 isGhost={checkIsGhost(id)}
               />
             ))}
