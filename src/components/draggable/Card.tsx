@@ -1,15 +1,20 @@
 import { useState } from "react"
 import { useDraggable } from "@dnd-kit/react"
 import { CardRotation, type CardRotationType } from "../../types/Card"
+import styled from "styled-components"
 
 export interface CardProps {
   id: string
   suit: string
   number: number
   name: string
-  containerId: string
+  containerId?: string
   disableRotation?: boolean
+  isDraggingMultiple?: boolean
   defaultCardRotation?: CardRotationType
+  isGhost?: boolean
+  isOverlay?: boolean
+  onPointerDown?: (isDragging: boolean) => void
 }
 
 const Card = ({
@@ -17,12 +22,15 @@ const Card = ({
   suit,
   number,
   name,
-  containerId,
-  disableRotation,
+  containerId = "",
+  disableRotation = true,
   defaultCardRotation = CardRotation.Front,
+  isGhost,
+  isOverlay = false,
+  onPointerDown,
 }: CardProps) => {
   const [rotateCardValue, changeRotationValue] = useState(defaultCardRotation)
-  const { ref } = useDraggable({
+  const { ref, isDragging } = useDraggable({
     id: `draggable-card-${suit}-${number}`,
     data: {
       sourceContainerId: containerId,
@@ -44,62 +52,69 @@ const Card = ({
     }
   }
 
+  const hideInSlot = !isOverlay && (isDragging || isGhost)
+
   return (
-    <div
+    <CardOuter
       ref={ref}
       className="card"
       id={id}
-      onClick={handleRotation}
-      style={{
-        position: "absolute",
-        backgroundColor: "white",
-        width: 200,
-        height: 300,
-        border: "1px solid black",
-        perspective: 1000,
+      onClick={() => {
+        if (!isDragging) {
+          handleRotation()
+        }
       }}
+      onPointerDown={() => {
+        if (onPointerDown) {
+          onPointerDown(isDragging)
+        }
+      }}
+      hideInSlot={!!hideInSlot}
     >
-      <div
-        className="card-inner"
-        style={{
-          position: "relative",
-          width: "100%",
-          height: "100%",
-          transition: "transform 0.6s",
-          transformStyle: "preserve-3d",
-          transform: `rotateY(${rotateCardValue})`,
-        }}
-      >
-        <div
-          className="card-front"
-          style={{
-            position: "absolute",
-            width: "100%",
-            height: "100%",
-            backfaceVisibility: "hidden",
-            display: "flex",
-            alignItems: "start",
-          }}
-        >
-          Front {`${suit} ${name}`}
-        </div>
-        <div
-          className="card-back"
-          style={{
-            position: "absolute",
-            width: "100%",
-            height: "100%",
-            backfaceVisibility: "hidden",
-            display: "flex",
-            alignItems: "end",
-            transform: "rotateY(180deg)",
-          }}
-        >
-          Back {`${suit} ${name}`}
-        </div>
-      </div>
-    </div>
+      <CardInner rotateCardValue={rotateCardValue}>
+        <CardFront>{`${suit} ${name}`}</CardFront>
+        <CardBack>{`${suit} ${name}`}</CardBack>
+      </CardInner>
+    </CardOuter>
   )
 }
 
 export default Card
+
+const CardOuter = styled.div<{ hideInSlot: boolean }>`
+  position: absolute;
+  background-color: white;
+  width: 200px;
+  height: 300px;
+  border: 1px solid black;
+  perspective: 1000;
+  visibility: ${(props) => (props.hideInSlot ? "hidden" : "visible")};
+`
+
+const CardInner = styled.div<{ rotateCardValue: string }>`
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+  transform: rotateY(${(props) => props.rotateCardValue});
+`
+
+const CardFront = styled.div`
+  display: flex;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  align-items: start;
+`
+
+const CardBack = styled.div`
+  display: flex;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  align-items: end;
+  transform: rotateY(180deg);
+`
