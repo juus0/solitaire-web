@@ -9,17 +9,6 @@ interface DroppableAreaProps {
   onClick?: () => void
 }
 
-// interface DroppableAreaBottomProps {
-//   id: string
-//   children: React.ReactNode[] | React.ReactElement[]
-// }
-
-// interface DroppableAreaTopRightProps {
-//   id: string
-//   amount: number
-//   children: React.ReactNode[]
-// }
-
 const DroppableAreaMain = ({ id, children, onClick }: DroppableAreaProps) => {
   const { ref } = useDroppable({ id })
 
@@ -57,11 +46,13 @@ const DroppableAreaTopRight = ({ id, children }: DroppableAreaProps) => {
 }
 
 const DroppableAreaContainer = styled.div`
+  display: flex;
   width: 200px;
   min-width: 200px;
   height: 300px;
-  padding: 10px;
-  border: 1px solid blue;
+  border-radius: 7px;
+  border: 1px solid grey;
+  border-style: dashed;
   margin-top: 20px;
 `
 
