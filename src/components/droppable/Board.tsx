@@ -329,17 +329,9 @@ const Board = () => {
         })
       }}
     >
-      <div style={{ display: "flex", gap: 10 }}>
-        <div style={{ display: "flex", gap: 10 }}>
-          <div
-            style={{
-              width: 200,
-              padding: 10,
-              border: "1px solid blue",
-              marginTop: 20,
-            }}
-            onClick={onMainPackClick}
-          >
+      <ParentCardContainerDiv justify="center" gap={10}>
+        <ParentCardContainerDiv gap={10}>
+          <NonDroppableAreaContainer onClick={onMainPackClick}>
             {containers.mainContainer.map(({ id, suit, number, name }) => (
               <Card
                 id={id}
@@ -352,7 +344,7 @@ const Board = () => {
                 defaultCardRotation={CardRotation.Back}
               />
             ))}
-          </div>
+          </NonDroppableAreaContainer>
           <DroppableAreaMain id="droppable-area-2">
             {containers.selectedContainer.map(({ id, suit, number, name }) => (
               <Card
@@ -367,17 +359,19 @@ const Board = () => {
               />
             ))}
           </DroppableAreaMain>
-          <div style={{ width: 200, padding: 10 }}>
+          <div style={{ width: 200 }}>
             <button onClick={onSuffleCards}>SHUFFLE</button>
           </div>
-        </div>
+        </ParentCardContainerDiv>
         <CardContainerDiv>
           {renderContainers(4, BoardContainerPos.Top)}
         </CardContainerDiv>
-      </div>
-      <CardContainerDiv>
-        {renderContainers(7, BoardContainerPos.Bottom)}
-      </CardContainerDiv>
+      </ParentCardContainerDiv>
+      <ParentCardContainerDiv justify="center">
+        <CardContainerDiv>
+          {renderContainers(7, BoardContainerPos.Bottom)}
+        </CardContainerDiv>
+      </ParentCardContainerDiv>
       <DragOverlay dropAnimation={null}>
         {() => {
           return (
@@ -404,6 +398,12 @@ const Board = () => {
 
 export default Board
 
+const ParentCardContainerDiv = styled.div<{ gap?: number; justify?: string }>`
+  display: flex;
+  justify-content: ${({ justify }) => justify ?? "inherit"};
+  gap: ${({ gap }) => gap ?? 0}px;
+`
+
 const CardContainerDiv = styled.div`
   display: flex;
   gap: 10px;
@@ -416,4 +416,14 @@ const OverlayContainer = styled.div`
 
 const OverlayCardContainer = styled.div`
   margin-top: 30px;
+`
+const NonDroppableAreaContainer = styled.div`
+  display: flex;
+  width: 200px;
+  min-width: 200px;
+  height: 300px;
+  border-radius: 7px;
+  border: 1px solid grey;
+  border-style: dashed;
+  margin-top: 20px;
 `
