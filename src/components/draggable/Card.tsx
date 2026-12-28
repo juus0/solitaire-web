@@ -94,53 +94,29 @@ const Card = ({
           onPointerDown(isDragging)
         }
       }}
-      hideInSlot={!!hideInSlot}
+      $hideInSlot={!!hideInSlot}
     >
-      <CardInner rotateCardValue={rotateCardValue}>
+      <CardInner $rotateCardValue={rotateCardValue}>
         <CardFront>
-          <div
-            style={{
-              display: "flex",
-              width: "100%",
-              flexDirection: "row",
-              justifyContent: "space-between",
-            }}
-          >
+          <CardFrontInfo>
             <p>{name}</p>
             <img src={getSuitIcon(suit)} alt={`${suit}-suit-icon`} width={25} />
-          </div>
+          </CardFrontInfo>
 
-          <div
-            style={{
-              display: "flex",
-              alignSelf: "end",
-              width: "100%",
-              transform: "rotateY(0.5turn) rotateX(0.5turn)",
-              flexDirection: "row",
-              justifyContent: "space-between",
-            }}
-          >
+          <CardFrontInfo $bottom>
             <p>{name}</p>
             <img src={getSuitIcon(suit)} alt={`${suit}-suit-icon`} width={25} />
-          </div>
+          </CardFrontInfo>
         </CardFront>
         <CardBack>
-          <div
-            style={{
-              backgroundColor: "#7dbdff",
-              width: "100%",
-              height: "100%",
-            }}
-          />
+          <CardBackStyle />
         </CardBack>
       </CardInner>
     </CardOuter>
   )
 }
 
-export default Card
-
-const CardOuter = styled.div<{ hideInSlot: boolean }>`
+const CardOuter = styled.div<{ $hideInSlot: boolean }>`
   position: absolute;
   background-color: white;
   width: 200px;
@@ -150,19 +126,19 @@ const CardOuter = styled.div<{ hideInSlot: boolean }>`
   border: 2px solid black;
   perspective: 1000;
   border-radius: 7px;
-  visibility: ${(props) => (props.hideInSlot ? "hidden" : "visible")};
+  visibility: ${(props) => (props.$hideInSlot ? "hidden" : "visible")};
   box-sizing: border-box;
   user-select: none;
   cursor: pointer;
 `
 
-const CardInner = styled.div<{ rotateCardValue: string }>`
+const CardInner = styled.div<{ $rotateCardValue: string }>`
   position: relative;
   width: 100%;
   height: 100%;
   transition: transform 0.6s;
   transform-style: preserve-3d;
-  transform: rotateY(${(props) => props.rotateCardValue});
+  transform: rotateY(${(props) => props.$rotateCardValue});
 `
 
 const CardFront = styled.div`
@@ -182,6 +158,18 @@ const CardFront = styled.div`
   font-size: 25px;
 `
 
+const CardFrontInfo = styled.div<{
+  $bottom?: boolean
+}>`
+  display: flex;
+  width: 100%;
+  flex-direction: row;
+  justify-content: space-between;
+
+  align-self: ${({ $bottom }) => ($bottom ? "end" : "start")};
+  transform: ${({ $bottom }) => ($bottom ? "rotateY(0.5turn) rotateX(0.5turn)" : "0deg")};
+`
+
 const CardBack = styled.div`
   display: flex;
   position: absolute;
@@ -191,7 +179,17 @@ const CardBack = styled.div`
   backface-visibility: hidden;
   transform: rotateY(180deg);
   background-color: white;
-  align-items: end;
   padding: 10px;
   box-sizing: border-box;
 `
+
+const CardBackStyle = styled.div`
+  width: 100%;
+  background-color: white;
+  background-image: radial-gradient(circle, #f63b3b 12px, transparent 11px);
+  background-size: 22px 22px;
+  background-position: 9px 15px;
+  border: 2px solid #f63b3b;
+`
+
+export default Card
