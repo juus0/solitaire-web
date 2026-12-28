@@ -1,7 +1,17 @@
 import { useState } from "react"
 import { useDraggable } from "@dnd-kit/react"
-import { CardRotation, type CardRotationType } from "../../types/Card"
+import {
+  CardRotation,
+  CardSuit,
+  type CardRotationType,
+  type CardSuitType,
+} from "../../types/Card"
 import styled from "styled-components"
+
+import ClubIconURL from "../../assets/card-suit-icons/club.svg"
+import SpadeIconURL from "../../assets/card-suit-icons/spade.svg"
+import HeartIconURL from "../../assets/card-suit-icons/heart.svg"
+import DiamondIconURL from "../../assets/card-suit-icons/diamond.svg"
 
 export interface CardProps {
   id: string
@@ -15,6 +25,21 @@ export interface CardProps {
   isGhost?: boolean
   isOverlay?: boolean
   onPointerDown?: (isDragging: boolean) => void
+}
+
+const getSuitIcon = (suit: string): CardSuitType => {
+  switch (suit) {
+    case CardSuit.Spade:
+      return SpadeIconURL
+    case CardSuit.Heart:
+      return HeartIconURL
+    case CardSuit.Diamond:
+      return DiamondIconURL
+    case CardSuit.Club:
+      return ClubIconURL
+    default:
+      return ""
+  }
 }
 
 const Card = ({
@@ -72,8 +97,42 @@ const Card = ({
       hideInSlot={!!hideInSlot}
     >
       <CardInner rotateCardValue={rotateCardValue}>
-        <CardFront>{`${suit} ${name}`}</CardFront>
-        <CardBack>{`${suit} ${name}`}</CardBack>
+        <CardFront>
+          <div
+            style={{
+              display: "flex",
+              width: "100%",
+              flexDirection: "row",
+              justifyContent: "space-between",
+            }}
+          >
+            <p>{name}</p>
+            <img src={getSuitIcon(suit)} alt={`${suit}-suit-icon`} width={25} />
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignSelf: "end",
+              width: "100%",
+              transform: "rotateY(0.5turn) rotateX(0.5turn)",
+              flexDirection: "row",
+              justifyContent: "space-between",
+            }}
+          >
+            <p>{name}</p>
+            <img src={getSuitIcon(suit)} alt={`${suit}-suit-icon`} width={25} />
+          </div>
+        </CardFront>
+        <CardBack>
+          <div
+            style={{
+              backgroundColor: "#7dbdff",
+              width: "100%",
+              height: "100%",
+            }}
+          />
+        </CardBack>
       </CardInner>
     </CardOuter>
   )
@@ -86,9 +145,15 @@ const CardOuter = styled.div<{ hideInSlot: boolean }>`
   background-color: white;
   width: 200px;
   height: 300px;
-  border: 1px solid black;
+  max-width: 200px;
+  max-height: 300px;
+  border: 2px solid black;
   perspective: 1000;
+  border-radius: 7px;
   visibility: ${(props) => (props.hideInSlot ? "hidden" : "visible")};
+  box-sizing: border-box;
+  user-select: none;
+  cursor: pointer;
 `
 
 const CardInner = styled.div<{ rotateCardValue: string }>`
@@ -107,6 +172,14 @@ const CardFront = styled.div`
   height: 100%;
   backface-visibility: hidden;
   align-items: start;
+  border-radius: 7px;
+  padding: 10px;
+  box-sizing: border-box;
+  flex-direction: column;
+  justify-content: space-between;
+  color: black;
+  font-weight: bold;
+  font-size: 25px;
 `
 
 const CardBack = styled.div`
@@ -114,7 +187,11 @@ const CardBack = styled.div`
   position: absolute;
   width: 100%;
   height: 100%;
+  border-radius: 7px;
   backface-visibility: hidden;
-  align-items: end;
   transform: rotateY(180deg);
+  background-color: white;
+  align-items: end;
+  padding: 10px;
+  box-sizing: border-box;
 `
