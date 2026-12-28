@@ -3,9 +3,11 @@ import type { DragEndEvent, Draggable } from "@dnd-kit/dom"
 import { DragDropProvider, DragOverlay } from "@dnd-kit/react"
 import { generateDraggableCards } from "../../utils/generateCards"
 import Card, { type CardProps } from "../draggable/Card"
-import DroppableArea from "./DroppableArea"
-import DroppableAreaBottom from "./DroppableAreaBottom"
-import DroppableAreaTopRight from "./DroppableAreaTopRight"
+import {
+  DroppableAreaMain,
+  DroppableAreaBottom,
+  DroppableAreaTopRight,
+} from "./DroppableArea"
 import { CardRotation } from "../../types/Card"
 import {
   BoardContainerPos,
@@ -351,7 +353,7 @@ const Board = () => {
               />
             ))}
           </div>
-          <DroppableArea id="droppable-area-2">
+          <DroppableAreaMain id="droppable-area-2">
             {containers.selectedContainer.map(({ id, suit, number, name }) => (
               <Card
                 id={id}
@@ -364,7 +366,7 @@ const Board = () => {
                 isGhost={checkIsGhost(id)}
               />
             ))}
-          </DroppableArea>
+          </DroppableAreaMain>
           <div style={{ width: 200, padding: 10 }}>
             <button onClick={onSuffleCards}>SHUFFLE</button>
           </div>
