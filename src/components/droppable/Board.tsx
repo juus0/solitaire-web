@@ -314,7 +314,7 @@ const Board = () => {
                   name={name}
                   containerId={containerId}
                   isGhost={checkIsGhost(id)}
-                  rotateTo={flipped ? "0deg" : "180deg"}
+                  rotateTo={flipped ? CardRotation.Front : CardRotation.Back}
                 />
               )
             },

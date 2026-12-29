@@ -52,7 +52,6 @@ const Card = ({
   isOverlay = false,
   onPointerDown,
 }: CardProps) => {
-  const rotation = rotateTo
   const { ref, isDragging } = useDraggable({
     id: `draggable-card-${suit}-${number}`,
     data: {
@@ -76,9 +75,8 @@ const Card = ({
         }
       }}
       $hideInSlot={!!hideInSlot}
-      $rotateCardValue={rotation}
     >
-      <CardInner>
+      <CardInner $rotateCardValue={rotateTo}>
         <CardFront>
           <CardFrontInfo>
             <p>{name}</p>
@@ -98,32 +96,30 @@ const Card = ({
   )
 }
 
-const CardOuter = styled.div<{
-  $hideInSlot: boolean
-  $rotateCardValue: string
-}>`
+const CardOuter = styled.div<{ $hideInSlot: boolean }>`
   position: absolute;
-  background-color: white;
   width: 200px;
   height: 300px;
   max-width: 200px;
   max-height: 300px;
-  border: 2px solid black;
   perspective: 1000;
   border-radius: 7px;
   visibility: ${(props) => (props.$hideInSlot ? "hidden" : "visible")};
   box-sizing: border-box;
   user-select: none;
-  cursor: pointer;
-  transition: transform 0.6s;
-  transform-style: preserve-3d;
-  transform: rotateY(${(props) => props.$rotateCardValue});
 `
 
-const CardInner = styled.div`
+const CardInner = styled.div<{ $rotateCardValue: string }>`
   position: relative;
   width: 100%;
   height: 100%;
+  cursor: pointer;
+  border-radius: 7px;
+  border: 2px solid black;
+  background-color: white;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+  transform: rotateY(${(props) => props.$rotateCardValue});
 `
 
 const CardFront = styled.div`
