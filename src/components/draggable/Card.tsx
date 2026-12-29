@@ -158,7 +158,7 @@ const CardBack = styled.div`
   height: 100%;
   border-radius: 7px;
   backface-visibility: hidden;
-  transform: rotateY(180deg);
+  transform: rotateY(${CardRotation.Back});
   background-color: white;
   padding: 10px;
   box-sizing: border-box;
