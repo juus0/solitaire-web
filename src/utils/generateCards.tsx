@@ -15,32 +15,29 @@ export const generateDraggableCards = (
 
   const amount = targetSuit ? 1 : 4
 
+  const createCardObj = (
+    targetSuit: string | undefined,
+    suit: string,
+    name: string,
+    num: number,
+  ): CardProps => ({
+    id: `draggable-card-${targetSuit || suit}-${num}`,
+    suit: targetSuit || suit,
+    number: num,
+    name: name,
+    containerId: "",
+    flipped: false,
+  })
+
   for (let i = 0; i < amount; i++) {
     for (let j = 1; j <= 13; j++) {
       if (j === 1) {
-        cards.push({
-          id: `draggable-card-${targetSuit || suites[i]}-${j}`,
-          suit: targetSuit || suites[i],
-          number: j,
-          name: "A",
-          containerId: "",
-        })
+        cards.push(createCardObj(targetSuit, suites[i], "A", j))
       } else if (j >= 2 && j <= 10) {
-        cards.push({
-          id: `draggable-card-${targetSuit || suites[i]}-${j}`,
-          suit: targetSuit || suites[i],
-          number: j,
-          name: j.toString(),
-          containerId: "",
-        })
+        cards.push(createCardObj(targetSuit, suites[i], j.toString(), j))
       } else {
-        cards.push({
-          id: `draggable-card-${targetSuit || suites[i]}-${j}`,
-          suit: targetSuit || suites[i],
-          number: j,
-          name: j === 11 ? "J" : j === 12 ? "Q" : "K",
-          containerId: "",
-        })
+        const name = j === 11 ? "J" : j === 12 ? "Q" : "K"
+        cards.push(createCardObj(targetSuit, suites[i], name, j))
       }
     }
   }

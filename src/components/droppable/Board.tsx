@@ -25,6 +25,7 @@ const generateInitialContainers = (cards: CardProps[]) => {
   let offset = 0
   const takeCards = (amount: number) => {
     const tempCards = cards.splice(offset, amount)
+    tempCards[tempCards.length - 1].flipped = true
     offset += amount
     return tempCards
   }
@@ -144,6 +145,11 @@ const Board = () => {
     })
   }
 
+  const flippedCard = (items: CardProps[]): CardProps[] =>
+    items.map((item, index) =>
+      items.length - 1 === index ? { ...item, flipped: true } : item,
+    )
+
   const onDragEnd = (e: DragEndEvent) => {
     if (e.canceled) {
       return
@@ -161,7 +167,7 @@ const Board = () => {
       setContainer((prev) => {
         let sourceItems = prev[sourceContainerId]
         const targetItems = [...prev[targetContainerId]]
-        const movedItem = prev[sourceContainerId].find(
+        const movedItem = prev[sourceContainerId]?.find(
           ({ id }) => id === draggingTarget?.source?.data.cardId,
         )
 
@@ -191,10 +197,13 @@ const Board = () => {
           }
         }
 
+        sourceItems = flippedCard(sourceItems)
+        const flippedTargetItems = flippedCard(targetItems)
+
         return {
           ...prev,
           [sourceContainerId]: sourceItems,
-          [targetContainerId]: targetItems,
+          [targetContainerId]: flippedTargetItems,
         }
       })
     }
@@ -209,7 +218,7 @@ const Board = () => {
       setContainer((prev) => {
         let sourceItems = prev[sourceContainerId]
         const targetItems = [...prev[targetContainerId]]
-        const movedItem = prev[sourceContainerId].find(
+        const movedItem = prev[sourceContainerId]?.find(
           ({ id }) => id === draggingTarget?.source?.data.cardId,
         )
 
@@ -218,7 +227,9 @@ const Board = () => {
 
         if (movedItem) {
           if (!targetItems.length && draggedCardIds[0]?.number === 13) {
-            // Card is added if target is empty and the moved card is an Ace
+            /**
+             * Card is added if target container is empty and the moved card's suit is ace
+             */
             draggedCardIds.forEach((item) => {
               targetItems.push(item)
               sourceItems = sourceItems.filter(({ id }) => id !== item.id)
@@ -239,15 +250,20 @@ const Board = () => {
               sourceItems = sourceItems.filter(({ id }) => id !== item.id)
             })
           } else {
-            // Card denied
+            /**
+             * Dragging cancelled. Card moves back to original position.
+             */
             return prev
           }
         }
 
+        sourceItems = flippedCard(sourceItems)
+        const flippedTargetItems = flippedCard(targetItems)
+
         return {
           ...prev,
           [sourceContainerId]: sourceItems,
-          [targetContainerId]: targetItems,
+          [targetContainerId]: flippedTargetItems,
         }
       })
     }
@@ -287,19 +303,22 @@ const Board = () => {
           id={containerId}
           amount={containers[containerName].length}
         >
-          {containers[containerName].map(({ id, suit, number, name }) => {
-            return (
-              <Card
-                id={id}
-                key={suit + number}
-                suit={suit}
-                number={number}
-                name={name}
-                containerId={containerId}
-                isGhost={checkIsGhost(id)}
-              />
-            )
-          })}
+          {containers[containerName].map(
+            ({ id, suit, number, name, flipped }) => {
+              return (
+                <Card
+                  id={id}
+                  key={suit + number}
+                  suit={suit}
+                  number={number}
+                  name={name}
+                  containerId={containerId}
+                  isGhost={checkIsGhost(id)}
+                  rotateTo={flipped ? CardRotation.Front : CardRotation.Back}
+                />
+              )
+            },
+          )}
         </ContainerElement>
       )
     })
@@ -329,17 +348,9 @@ const Board = () => {
         })
       }}
     >
-      <div style={{ display: "flex", gap: 10 }}>
-        <div style={{ display: "flex", gap: 10 }}>
-          <div
-            style={{
-              width: 200,
-              padding: 10,
-              border: "1px solid blue",
-              marginTop: 20,
-            }}
-            onClick={onMainPackClick}
-          >
+      <ParentCardContainerDiv $justify="center" $gap={10}>
+        <ParentCardContainerDiv $gap={10}>
+          <NonDroppableAreaContainer onClick={onMainPackClick}>
             {containers.mainContainer.map(({ id, suit, number, name }) => (
               <Card
                 id={id}
@@ -348,11 +359,10 @@ const Board = () => {
                 number={number}
                 name={name}
                 containerId={mainContainerIdValue}
-                disableRotation
-                defaultCardRotation={CardRotation.Back}
+                rotateTo={CardRotation.Back}
               />
             ))}
-          </div>
+          </NonDroppableAreaContainer>
           <DroppableAreaMain id="droppable-area-2">
             {containers.selectedContainer.map(({ id, suit, number, name }) => (
               <Card
@@ -362,22 +372,23 @@ const Board = () => {
                 number={number}
                 name={name}
                 containerId={activeContainerIdValue}
-                disableRotation
                 isGhost={checkIsGhost(id)}
               />
             ))}
           </DroppableAreaMain>
-          <div style={{ width: 200, padding: 10 }}>
+          <div style={{ width: 200 }}>
             <button onClick={onSuffleCards}>SHUFFLE</button>
           </div>
-        </div>
+        </ParentCardContainerDiv>
         <CardContainerDiv>
           {renderContainers(4, BoardContainerPos.Top)}
         </CardContainerDiv>
-      </div>
-      <CardContainerDiv>
-        {renderContainers(7, BoardContainerPos.Bottom)}
-      </CardContainerDiv>
+      </ParentCardContainerDiv>
+      <ParentCardContainerDiv $justify="center">
+        <CardContainerDiv>
+          {renderContainers(7, BoardContainerPos.Bottom)}
+        </CardContainerDiv>
+      </ParentCardContainerDiv>
       <DragOverlay dropAnimation={null}>
         {() => {
           return (
@@ -402,7 +413,11 @@ const Board = () => {
   )
 }
 
-export default Board
+const ParentCardContainerDiv = styled.div<{ $gap?: number; $justify?: string }>`
+  display: flex;
+  justify-content: ${({ $justify }) => $justify ?? "inherit"};
+  gap: ${({ $gap }) => $gap ?? 0}px;
+`
 
 const CardContainerDiv = styled.div`
   display: flex;
@@ -417,3 +432,15 @@ const OverlayContainer = styled.div`
 const OverlayCardContainer = styled.div`
   margin-top: 30px;
 `
+const NonDroppableAreaContainer = styled.div`
+  display: flex;
+  width: 200px;
+  min-width: 200px;
+  height: 300px;
+  border-radius: 7px;
+  border: 1px solid grey;
+  border-style: dashed;
+  margin-top: 20px;
+`
+
+export default Board
